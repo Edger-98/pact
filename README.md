@@ -87,11 +87,31 @@ curl -X POST localhost:8000/v1/gate -H "Authorization: Bearer $KEY" \
 The log can also be checked offline: `python manage.py pact_export_log > log.jsonl`,
 then verify it with `pact.ledger.verify_chain`.
 
+## Python client
+
+Pipelines can call PACT with `pact.client.PactClient`, which needs only the
+standard library:
+
+```python
+from pact.client import PactClient, StepDenied
+
+pact = PactClient("http://localhost:8000", api_key=key)
+pact.require("consumer-loans", "score_applicant", context, run_id=run_id)  # raises StepDenied
+pact.watch("consumer-loans", "send_notice", context, run_id=run_id)
+```
+
+`require` raises `StepDenied` on deny or review, and also when PACT can't be
+reached, so a gated step fails closed. [`examples/loan_demo`](examples/loan_demo)
+is a loan underwriting pipeline that uses every part of PACT.
+
 ## Layout
 
 ```
-src/pact/            framework-free core: hash chain, policy engine, boundary checks, evidence
+src/pact/            framework-free core: hash chain, policy engine, boundary checks, evidence, client
 src/pact_service/    Django + DRF service that pipelines call over HTTP
+policies/examples/   example policies
+examples/loan_demo/  demo loan underwriting pipeline
+docs/                architecture and build log
 tests/               pytest suite (core and service)
 ```
 
@@ -124,6 +144,8 @@ pytest
 
 All settings come from `PACT_*` environment variables; `.env.example` lists them.
 
+How it fits together: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ## Roadmap for v0.1.0
 
 1. Project skeleton, Docker and CI
@@ -132,6 +154,8 @@ All settings come from `PACT_*` environment variables; `.env.example` lists them
 4. Data boundary checks and redaction
 5. Evidence reports mapped to NIST AI RMF and OMB M-25-21
 6. Python client and a loan underwriting demo pipeline
+
+All six are built. v0.1.0 is tagged once they are reviewed and merged.
 
 ## How PACT is built
 

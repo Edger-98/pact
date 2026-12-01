@@ -23,6 +23,7 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 - **Dec 1:** Records are written only by PACT's gate and watch evaluation; there is no endpoint to write a record directly.
 - **Dec 1:** A gated step with no active policy is denied (PACT fails closed). A Python check that is missing or crashes counts as a deny.
 - **Dec 1:** Every gated or watched step is scanned for personal data. Detected classes join the ones the pipeline declared before policy runs, and the log stores only the redacted context, because nothing written to an append-only log can be removed.
+- **Dec 1:** The boundary check fails closed: a step carrying classified data must say where it goes (`destination.zone`), even when it stays internal. The loan demo surfaced this; the policy stays strict and the demo declares `internal`.
 - **Dec 1:** Evidence reports map PACT's own controls to framework items and say "covered" only where PACT alone produces the outcome (GV 1.4, MP 4.2, MS 2.8, MS 2.10, following the control map); everything else is "partial", with each control's limits stated in the report.
 
 ## Commit log
@@ -61,3 +62,7 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 | 2026-12-01 | 0f0ed78 | Each rule evaluation records which Python check it ran |
 | 2026-12-01 | 2af27a6 | Control catalog mapped to NIST AI RMF and OMB M-25-21; evidence report builder |
 | 2026-12-01 | 6ec2af2 | Evidence report endpoint and command |
+| 2026-12-01 | 24c2301 | README section on evidence reports; build log updated |
+| 2026-12-01 | 60893b8 | Standard-library Python client that fails closed |
+| 2026-12-01 | 29aaea3 | Already-redacted values are not flagged again |
+| 2026-12-01 | c658445 | Loan underwriting demo pipeline; client can upload policies |
