@@ -36,6 +36,7 @@ def _parse_time(request: Request, name: str):
 
 
 class DecisionListView(generics.ListAPIView):
+    required_scope = "read"
     serializer_class = DecisionRecordSerializer
     pagination_class = SeqCursorPagination
     filter_fields = ("pipeline", "step", "run_id", "mode", "outcome")
@@ -56,12 +57,15 @@ class DecisionListView(generics.ListAPIView):
 
 
 class DecisionDetailView(generics.RetrieveAPIView):
+    required_scope = "read"
     serializer_class = DecisionRecordSerializer
     queryset = DecisionRecord.objects.all()
     lookup_field = "seq"
 
 
 class VerifyLogView(APIView):
+    required_scope = "read"
+
     def get(self, request: Request) -> Response:
         result = verify_log()
         return Response(result.as_dict(), status=200 if result.ok else 409)

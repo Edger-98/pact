@@ -1,5 +1,4 @@
 import pytest
-from rest_framework.test import APIClient
 
 from pact_service.ledger.models import DecisionRecord
 from pact_service.ledger.services import verify_log
@@ -9,8 +8,8 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def client():
-    return APIClient()
+def client(api_client):
+    return api_client("gate", "watch")
 
 
 @pytest.fixture

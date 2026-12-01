@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "pact_service.ledger",
     "pact_service.policies",
     "pact_service.evaluation",
+    "pact_service.access",
 ]
 
 MIDDLEWARE = [
@@ -86,6 +87,8 @@ LANGUAGE_CODE = "en-us"
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["pact_service.access.auth.ApiKeyAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["pact_service.access.auth.HasScope"],
     "UNAUTHENTICATED_USER": None,
 }
 

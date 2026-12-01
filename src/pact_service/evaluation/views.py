@@ -37,6 +37,7 @@ class GateView(_StepView):
     """Ask before a step runs. The pipeline must not run the step unless allowed."""
 
     mode = DecisionRecord.Mode.GATE
+    required_scope = "gate"
 
     def post(self, request: Request) -> Response:
         judgement = self.judge(request)
@@ -47,6 +48,7 @@ class WatchView(_StepView):
     """Report a step that already ran. PACT records whether policy allowed it."""
 
     mode = DecisionRecord.Mode.WATCH
+    required_scope = "watch"
 
     def post(self, request: Request) -> Response:
         judgement = self.judge(request)
