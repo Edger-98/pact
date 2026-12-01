@@ -3,10 +3,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from pact.boundary import ScanError, classes_found, scan_and_redact
 from pact.ledger import CanonicalizationError
 from pact_service.ledger.models import DecisionRecord
 
-from .serializers import StepSerializer
+from .serializers import RedactSerializer, StepSerializer
 from .services import judge
 
 
@@ -55,3 +56,27 @@ class WatchView(_StepView):
         judgement = self.judge(request)
         violation = judgement.outcome not in ("allow", "recorded")
         return Response({**_body(judgement), "violation": violation}, status=202)
+
+
+class RedactView(APIView):
+    """Return a redacted copy of some data, so a pipeline can clean it before sending it on.
+
+    Nothing is logged: this is a utility, not a decision.
+    """
+
+    required_scope = "gate"
+
+    def post(self, request: Request) -> Response:
+        serializer = RedactSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            redacted, findings = scan_and_redact(serializer.validated_data["data"])
+        except ScanError as exc:
+            raise ValidationError({"data": str(exc)}) from exc
+        return Response(
+            {
+                "data": redacted,
+                "detected_classes": classes_found(findings),
+                "findings": [finding.as_dict() for finding in findings],
+            }
+        )

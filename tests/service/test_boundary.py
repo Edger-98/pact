@@ -95,3 +95,25 @@ def test_deeply_nested_context_is_rejected(client):
         "/v1/gate", {"pipeline": "p", "step": "s", "context": context}, format="json"
     )
     assert response.status_code == 400
+
+
+def test_redact_endpoint(client):
+    response = client.post(
+        "/v1/redact",
+        {"data": {"to": "jo@example.com", "routing": "021000021", "amount": 120}},
+        format="json",
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["data"] == {
+        "to": "[REDACTED:email]",
+        "routing": "[REDACTED:routing_number]",
+        "amount": 120,
+    }
+    assert body["detected_classes"] == ["email", "routing_number"]
+    assert DecisionRecord.objects.count() == 0
+
+
+def test_redact_needs_the_gate_scope(api_client):
+    reader = api_client("read")
+    assert reader.post("/v1/redact", {"data": "x"}, format="json").status_code == 403

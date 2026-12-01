@@ -36,3 +36,15 @@ class StepSerializer(serializers.Serializer):
         except ScanError as exc:
             raise serializers.ValidationError(str(exc)) from exc
         return value
+
+
+class RedactSerializer(serializers.Serializer):
+    data = serializers.JSONField()
+
+    def validate_data(self, value):
+        size = len(json.dumps(value, default=str).encode("utf-8"))
+        if size > MAX_CONTEXT_BYTES:
+            raise serializers.ValidationError(
+                f"Data is {size} bytes; the limit is {MAX_CONTEXT_BYTES}."
+            )
+        return value
