@@ -24,6 +24,19 @@ check runs on every step and the results combine deny-wins, so neither a
 YAML rule nor a Python check can allow a step on its own. See
 [`policies/examples/lending-baseline.yaml`](policies/examples/lending-baseline.yaml).
 
+## Data boundaries
+
+PACT scans every gated or watched step for personal and financial data:
+emails, phone numbers, SSNs, card numbers (Luhn-checked), bank routing
+numbers (checksum-checked), IP addresses, and values under fields such as
+`account_number` or `tax_id`. What it finds is added to `data.classes`, so a
+policy rule fires even when the pipeline forgot to declare an SSN.
+
+The built-in `pact.data_boundary` check lets a policy say which data classes
+may go to which destination, and denies anything else. The decision log only
+ever stores the redacted context (`[REDACTED:ssn]`) and where each finding was,
+never the raw value.
+
 ## API
 
 Every endpoint except the health checks needs an API key with the right scope
@@ -33,6 +46,7 @@ Every endpoint except the health checks needs an API key with the right scope
 |---|---|---|
 | `POST /v1/gate` | gate | Ask before a step runs; answers allow, deny or require_review |
 | `POST /v1/watch` | watch | Report a step that already ran; answers whether it was a violation |
+| `POST /v1/redact` | gate | Return a redacted copy of some data; nothing is logged |
 | `GET /v1/decisions` | read | The decision log, filterable by pipeline, step, run, outcome and time |
 | `GET /v1/decisions/verify` | read | Re-walk the hash chain; 409 with the first bad record if tampered |
 | `POST /v1/policies` | admin | Upload a YAML policy version (optionally activate it) |

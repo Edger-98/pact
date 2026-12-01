@@ -22,6 +22,7 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 
 - **Dec 1:** Records are written only by PACT's gate and watch evaluation; there is no endpoint to write a record directly.
 - **Dec 1:** A gated step with no active policy is denied (PACT fails closed). A Python check that is missing or crashes counts as a deny.
+- **Dec 1:** Every gated or watched step is scanned for personal data. Detected classes join the ones the pipeline declared before policy runs, and the log stores only the redacted context, because nothing written to an append-only log can be removed.
 
 ## Commit log
 
@@ -49,3 +50,9 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 | 2026-12-01 | 395b619 | Gate and watch endpoints that judge steps and log the result |
 | 2026-12-01 | 3222914 | Scoped API keys on every endpoint |
 | 2026-12-01 | 2884177 | Admin API for policy versions |
+| 2026-12-01 | ac39745 | README API table and policy model; build log brought up to date |
+| 2026-12-01 | fd5d8ba | Detectors for personal and financial data with checksum validation |
+| 2026-12-01 | 35b6939 | Scanning nested data and redacting what it finds |
+| 2026-12-01 | d5ca820 | Data boundary check: which data classes may go to which destinations |
+| 2026-12-01 | 817d33e | Every step scanned before policy runs; only redacted context is logged |
+| 2026-12-01 | d86e297 | POST /v1/redact to clean data before sending it on |
