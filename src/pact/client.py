@@ -159,6 +159,12 @@ class PactClient:
         )
         return Decision.from_body(body)
 
+    # -- policies (admin scope) -------------------------------------------
+
+    def upload_policy(self, source: str, *, activate: bool = False) -> dict[str, Any]:
+        """Store a YAML policy version, optionally making it the active one."""
+        return self._request("POST", "/v1/policies", {"source": source, "activate": activate})[1]
+
     # -- utilities -------------------------------------------------------
 
     def redact(self, data: Any) -> tuple[Any, list[str]]:

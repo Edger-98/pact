@@ -1,56 +1,22 @@
 """The Python client against the real service, with HTTP routed through Django's test client."""
 
-import io
-import urllib.error
-import urllib.parse
-from email.message import Message
+import importlib.util
+from pathlib import Path
 
 import pytest
-from django.test import Client
 
-from pact import client as client_module
-from pact.client import PactClient, StepDenied
-from pact_service.access.models import ApiKey
+from pact.client import StepDenied
+from pact_service.ledger.models import DecisionRecord
 from pact_service.policies.services import save_policy
 
 pytestmark = pytest.mark.django_db
 
-
-class _Response(io.BytesIO):
-    def __init__(self, response):
-        super().__init__(response.content)
-        self.status = response.status_code
-        self.headers = Message()
-        self.headers["Content-Type"] = response["Content-Type"]
+DEMO = Path(__file__).parents[2] / "examples" / "loan_demo" / "pipeline.py"
 
 
 @pytest.fixture
-def pact(monkeypatch):
-    django_client = Client()
-
-    def urlopen(request, timeout=None):
-        url = urllib.parse.urlsplit(request.full_url)
-        path = url.path + (f"?{url.query}" if url.query else "")
-        headers = {
-            "HTTP_AUTHORIZATION": request.get_header("Authorization"),
-            "HTTP_ACCEPT": request.get_header("Accept"),
-        }
-        if request.get_method() == "POST":
-            response = django_client.post(
-                path, request.data, content_type="application/json", **headers
-            )
-        else:
-            response = django_client.get(path, **headers)
-        wrapped = _Response(response)
-        if response.status_code >= 400:
-            raise urllib.error.HTTPError(
-                request.full_url, response.status_code, "error", wrapped.headers, wrapped
-            )
-        return wrapped
-
-    monkeypatch.setattr(client_module.urllib.request, "urlopen", urlopen)
-    _, raw = ApiKey.issue("demo", ["gate", "watch", "read"])
-    return PactClient("http://pact.test", raw)
+def pact(pact_client):
+    return pact_client("gate", "watch", "read")
 
 
 def test_end_to_end(pact, lending_source):
@@ -78,3 +44,22 @@ def test_end_to_end(pact, lending_source):
     assert pact.verify_log()["ok"] is True
     assert pact.evidence_report()["summary"]["decisions"] == 4
     assert pact.evidence_report(markdown=True).startswith("# PACT evidence report")
+
+
+def test_loan_demo_runs_end_to_end(pact_client):
+    spec = importlib.util.spec_from_file_location("loan_demo", DEMO)
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+
+    lines = []
+    result = demo.run(pact_client("gate", "watch", "read", "admin"), say=lines.append)
+    output = "\n".join(lines)
+
+    assert result["outcomes"] == {"Ada Moreno": "approved", "Ben Okafor": "declined"}
+    assert result["chain_ok"] is True
+    assert "bureau check: denied" in output and "redacted email, ssn" in output
+    assert "adverse action notice: denied" in output
+    assert "challenger model: denied" in output
+    assert not any("123-45-6789" in str(r.context) for r in DecisionRecord.objects.all())
+    controls = {c["id"]: c["status"] for c in result["report"]["controls"]}
+    assert all(status == "operating" for status in controls.values()), controls
