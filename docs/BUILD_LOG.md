@@ -7,8 +7,8 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 | Day | Piece | Steps |
 |---|---|---|
 | Tue Dec 1 | Skeleton | Package layout; Django + DRF service with env settings and health checks; Docker; CI |
-| Wed Dec 2 | Decision log | Hash chain core; append-only DecisionRecord with Postgres triggers; append, list and verify API; verify command |
-| Thu Dec 3 | Policy engine | YAML rules plus registered Python checks, combined deny-wins; gate and watch endpoints (the pipeline picks the mode per step) |
+| Wed Dec 2 | Decision log (done early, Dec 1) | Hash chain core; append-only DecisionRecord with Postgres triggers; append, list and verify API; verify command |
+| Thu Dec 3 | Policy engine (done early, Dec 1) | YAML rules plus registered Python checks, combined deny-wins; gate and watch endpoints (the pipeline picks the mode per step) |
 | Fri Dec 4 | Data boundary checks | Personal data detectors; data classes and boundary rules; redaction; wired into gate decisions |
 | Sat Dec 5 | Evidence reports | Control catalog mapped to NIST AI RMF and OMB M-25-21; report builder over a time window; endpoint and CLI |
 | Sun Dec 6 | Client and demo | Python client; loan underwriting demo pipeline |
@@ -20,6 +20,9 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 - **Dec 1:** The pipeline code decides which mode each step uses; PACT policy only judges the step.
 - **Dec 1:** Policies are YAML rules that can call named Python checks. Every matching rule and check is evaluated and results combine deny-wins, so neither layer can allow on its own. Each contributing rule and check is recorded with the decision.
 
+- **Dec 1:** Records are written only by PACT's gate and watch evaluation; there is no endpoint to write a record directly.
+- **Dec 1:** A gated step with no active policy is denied (PACT fails closed). A Python check that is missing or crashes counts as a deny.
+
 ## Commit log
 
 | Date | Commit | What it does |
@@ -30,3 +33,19 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 | 2026-12-01 | 1831665 | Dockerfile and docker-compose for Postgres and Redis |
 | 2026-12-01 | a0e3f27 | CI workflow for lint, tests and Docker build |
 | 2026-12-01 | 1c747a9 | README: project, setup and AI assistance |
+| 2026-12-01 | f4b849f | Build log with week plan, design decisions and commit log |
+| 2026-12-01 | 926d412 | Canonical JSON and SHA-256 hash chain verification in the core |
+| 2026-12-01 | 91745ee | DecisionRecord model with serialized appends |
+| 2026-12-01 | 5216fa0 | Database triggers that block updates, deletes and truncates on the log |
+| 2026-12-01 | b8760e8 | Read-only decision log API and chain verification endpoint |
+| 2026-12-01 | 96cbd7f | Timestamps hashed in one fixed UTC format |
+| 2026-12-01 | 674d87b | Commands to verify and export the log for offline audit |
+| 2026-12-01 | 8fed828 | Condition language for YAML policy rules |
+| 2026-12-01 | 91e6390 | Registry for named Python policy checks |
+| 2026-12-01 | c50f501 | YAML policy format and validating loader |
+| 2026-12-01 | 13609fb | Deny-wins evaluation of YAML rules and Python checks |
+| 2026-12-01 | 0ab941d | Example lending policy with built-in checks |
+| 2026-12-01 | d05fe7d | Immutable, activatable policy versions |
+| 2026-12-01 | 395b619 | Gate and watch endpoints that judge steps and log the result |
+| 2026-12-01 | 3222914 | Scoped API keys on every endpoint |
+| 2026-12-01 | 2884177 | Admin API for policy versions |

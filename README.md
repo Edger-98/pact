@@ -19,6 +19,37 @@ The pipeline developer marks each step as one of two modes:
 
 Both modes write to the same decision log.
 
+Policies are YAML rules that can call named Python checks. Every rule and
+check runs on every step and the results combine deny-wins, so neither a
+YAML rule nor a Python check can allow a step on its own. See
+[`policies/examples/lending-baseline.yaml`](policies/examples/lending-baseline.yaml).
+
+## API
+
+Every endpoint except the health checks needs an API key with the right scope
+(`Authorization: Bearer pact_...`).
+
+| Endpoint | Scope | What it does |
+|---|---|---|
+| `POST /v1/gate` | gate | Ask before a step runs; answers allow, deny or require_review |
+| `POST /v1/watch` | watch | Report a step that already ran; answers whether it was a violation |
+| `GET /v1/decisions` | read | The decision log, filterable by pipeline, step, run, outcome and time |
+| `GET /v1/decisions/verify` | read | Re-walk the hash chain; 409 with the first bad record if tampered |
+| `POST /v1/policies` | admin | Upload a YAML policy version (optionally activate it) |
+| `POST /v1/policies/<id>/<version>/activate` | admin | Make a version the active one |
+
+```
+python manage.py pact_create_api_key loan-pipeline --scope gate --scope watch
+curl -X POST localhost:8000/v1/gate -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"pipeline": "consumer-loans", "step": "score_applicant",
+       "context": {"step": {"kind": "inference"},
+                   "model": {"id": "credit-risk-v7", "features": ["income", "dti"]}}}'
+```
+
+The log can also be checked offline: `python manage.py pact_export_log > log.jsonl`,
+then verify it with `pact.ledger.verify_chain`.
+
 ## Layout
 
 ```
