@@ -69,3 +69,10 @@ def test_too_deep_is_an_error():
 def test_expand_groups():
     assert expand(["government_id", "income"]) == {"ssn", "income"}
     assert "card_number" in expand(["personal"])
+
+
+def test_redacting_twice_finds_nothing_new():
+    once, findings = scan_and_redact({"ssn": "123-45-6789", "note": "mail jo@example.com"})
+    assert len(findings) == 2
+    twice, again = scan_and_redact(once)
+    assert twice == once and again == []

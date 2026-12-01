@@ -36,6 +36,9 @@ FIELD_HINTS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
 )
 
 
+_PLACEHOLDER = re.compile(r"^\[REDACTED:[a-z_]+\]$")
+
+
 class ScanError(ValueError):
     """The value could not be scanned (for example, it is nested too deeply)."""
 
@@ -112,7 +115,8 @@ def _walk(
             child = _join(path, str(key))
             hinted = field_hint(str(key))
             if hinted and isinstance(item, (str, int)) and not isinstance(item, bool):
-                if str(item).strip():
+                # An empty value or one PACT already redacted has nothing to hide.
+                if str(item).strip() and not _PLACEHOLDER.match(str(item)):
                     findings.append(Finding(hinted, child, "field_name"))
                     out[key] = placeholder(hinted)
                     continue
