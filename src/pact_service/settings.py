@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "pact_service.health",
     "pact_service.ledger",
     "pact_service.policies",
+    "pact_service.evaluation",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,28 @@
+import json
+
+from django.core.validators import RegexValidator
+from rest_framework import serializers
+
+_name = RegexValidator(
+    r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$",
+    "Use letters, digits and . _ : / - (up to 200 characters).",
+)
+
+MAX_CONTEXT_BYTES = 64 * 1024
+
+
+class StepSerializer(serializers.Serializer):
+    pipeline = serializers.CharField(max_length=200, validators=[_name])
+    step = serializers.CharField(max_length=200, validators=[_name])
+    run_id = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    context = serializers.DictField(required=False, default=dict)
+
+    def validate_context(self, value):
+        size = len(json.dumps(value, default=str).encode("utf-8"))
+        if size > MAX_CONTEXT_BYTES:
+            raise serializers.ValidationError(
+                f"Context is {size} bytes; the limit is {MAX_CONTEXT_BYTES}."
+            )
+        if "step" in value and not isinstance(value["step"], dict):
+            raise serializers.ValidationError("context.step must be an object.")
+        return value
