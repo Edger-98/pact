@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "pact_service.health",
+    "pact_service.ledger",
 ]
 
 MIDDLEWARE = [
