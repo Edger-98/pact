@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "pact_service.health",
     "pact_service.ledger",
+    "pact_service.policies",
 ]
 
 MIDDLEWARE = [
@@ -72,6 +73,9 @@ if _redis_url:
     }
 else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Dotted path to a function that returns the pact.policy.CheckRegistry to use.
+PACT_CHECK_REGISTRY = env_str("PACT_CHECK_REGISTRY", "pact.checks.default_registry")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
