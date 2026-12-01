@@ -17,7 +17,7 @@ import json
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -70,6 +70,17 @@ def canonical_json(payload: Mapping[str, Any]) -> bytes:
     return json.dumps(
         normalized, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
     ).encode("utf-8")
+
+
+def format_timestamp(value: datetime) -> str:
+    """Render a timestamp the one way the chain hashes it: UTC, microseconds, Z.
+
+    Using a single fixed format keeps hashes identical whether a record is read
+    from the database, the API or an export file.
+    """
+    if value.tzinfo is None:
+        raise CanonicalizationError("timestamps must be timezone-aware")
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def _check_hash(value: str, name: str) -> None:
@@ -158,3 +169,24 @@ def verify_chain(
         expected_seq += 1
         checked += 1
     return VerificationResult(True, checked, expected_prev)
+
+
+_PAYLOAD_FIELDS = (
+    "seq",
+    "recorded_at",
+    "pipeline",
+    "run_id",
+    "step",
+    "mode",
+    "outcome",
+    "reasons",
+    "evaluations",
+    "context",
+    "policy_version",
+)
+
+
+def chain_record_from_export(row: Mapping[str, Any]) -> ChainRecord:
+    """Build a ChainRecord from one line of ``pact_export_log`` output."""
+    payload = {name: row[name] for name in _PAYLOAD_FIELDS}
+    return ChainRecord(int(row["seq"]), row["prev_hash"], row["record_hash"], payload)

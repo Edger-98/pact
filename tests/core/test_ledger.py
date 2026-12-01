@@ -117,3 +117,16 @@ class TestVerifyChain:
         records = build_chain(PAYLOADS)
         result = verify_chain(records[1:], start_hash=records[0].record_hash, start_seq=2)
         assert result.ok and result.checked == 2
+
+
+def test_format_timestamp_is_fixed_utc():
+    from datetime import timedelta, timezone
+
+    from pact.ledger import format_timestamp
+
+    pacific = timezone(timedelta(hours=-8))
+    assert format_timestamp(datetime(2026, 11, 30, 22, 0, tzinfo=pacific)) == (
+        "2026-12-01T06:00:00.000000Z"
+    )
+    with pytest.raises(CanonicalizationError):
+        format_timestamp(datetime(2026, 12, 1))

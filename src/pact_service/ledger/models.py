@@ -12,7 +12,7 @@ from typing import Any
 
 from django.db import models
 
-from pact.ledger import ChainRecord
+from pact.ledger import ChainRecord, format_timestamp
 
 
 class AppendOnlyError(Exception):
@@ -77,7 +77,7 @@ class DecisionRecord(models.Model):
         """The fields the hash covers, in the form they were hashed."""
         return {
             "seq": self.seq,
-            "recorded_at": self.recorded_at,
+            "recorded_at": format_timestamp(self.recorded_at),
             "pipeline": self.pipeline,
             "run_id": self.run_id,
             "step": self.step,
