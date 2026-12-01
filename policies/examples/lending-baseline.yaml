@@ -1,0 +1,57 @@
+# Example baseline policy for a consumer lending pipeline.
+# The pipeline sends a context like:
+#   step:        {kind: inference | export | training | notification, name: ...}
+#   model:       {id, version, approved_by}
+#   data:        {classes: [ssn, income, ...], rows, purpose}
+#   destination: {zone: internal | partner | external, vendor}
+#   decision:    {type: adverse_action | approval, has_explanation: true|false}
+policy: lending-baseline
+version: "2026.12.1"
+description: Baseline controls for consumer lending pipelines in a regulated bank.
+default: allow
+rules:
+  - id: no-ssn-outside-bank
+    description: Social Security numbers never leave the bank's own systems.
+    when:
+      all:
+        - {field: data.classes, op: contains, value: ssn}
+        - {field: destination.zone, op: in, value: [partner, external]}
+    effect: deny
+    reason: SSNs may not be sent outside the bank.
+
+  - id: credit-model-in-register
+    description: Only models in the approved model register may score applicants.
+    when: {field: step.kind, op: eq, value: inference}
+    check: pact.model_in_register
+    params:
+      register:
+        credit-risk-v7: {approved_by: model-risk-committee}
+    effect: deny
+
+  - id: adverse-action-needs-reasons
+    description: A declined applicant must get specific reasons (ECOA / Reg B).
+    when:
+      all:
+        - {field: decision.type, op: eq, value: adverse_action}
+        # 'not eq' rather than 'ne', so a missing flag counts as no explanation.
+        - {not: {field: decision.has_explanation, op: eq, value: true}}
+    effect: deny
+    reason: Adverse action notices must carry the principal reasons for the decision.
+
+  - id: protected-attributes-not-features
+    description: Protected attributes are not used as model inputs.
+    when: {field: step.kind, op: in, value: [training, inference]}
+    check: pact.no_protected_features
+    params:
+      protected: [race, ethnicity, sex, religion, national_origin, marital_status, age]
+    effect: deny
+
+  - id: bulk-export-review
+    description: Large exports of personal data get a human review first.
+    when:
+      all:
+        - {field: step.kind, op: eq, value: export}
+        - {field: data.rows, op: gt, value: 10000}
+        - {field: data.classes, op: contains_any, value: [ssn, income, account_number, dob]}
+    effect: require_review
+    reason: Exports of more than 10,000 personal records need review.
