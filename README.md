@@ -1,1 +1,74 @@
-# pact
+# PACT
+
+PACT makes AI and data pipelines auditable. It gives a pipeline three things:
+
+- **Policy as code.** Rules about what a pipeline may do live in versioned policy files, not in someone's head.
+- **Data boundary controls.** Personal and regulated data is detected and kept from crossing into places it shouldn't go.
+- **A tamper-evident decision log.** Every decision is written to an append-only log where each record is chained to the one before it by hash, so any later edit is detectable.
+
+From that log PACT produces evidence reports mapped to the NIST AI Risk Management Framework and OMB memo M-25-21. The first target domain is regulated financial services.
+
+> Status: early development (v0.1.0 in progress). APIs will change.
+
+## How a pipeline uses PACT
+
+The pipeline developer marks each step as one of two modes:
+
+- **Gate:** the pipeline asks PACT before a risky step runs and gets back allow, deny or require review, with reasons.
+- **Watch:** the pipeline reports a step after it runs. PACT records it and checks it against policy after the fact.
+
+Both modes write to the same decision log.
+
+## Layout
+
+```
+src/pact/            framework-free core: hash chain, policy engine, boundary checks, evidence
+src/pact_service/    Django + DRF service that pipelines call over HTTP
+tests/               pytest suite (core and service)
+```
+
+## Running it
+
+With Docker:
+
+```
+cp .env.example .env
+docker compose up --build
+curl localhost:8000/readyz
+```
+
+Locally (Python 3.11+ and a Postgres database):
+
+```
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+export PACT_DEBUG=true PACT_DB_PASSWORD=pact
+python manage.py migrate
+python manage.py runserver
+```
+
+Run the checks:
+
+```
+ruff check . && ruff format --check .
+pytest
+```
+
+All settings come from `PACT_*` environment variables; `.env.example` lists them.
+
+## Roadmap for v0.1.0
+
+1. Project skeleton, Docker and CI
+2. Append-only decision log with hash chain verification
+3. Policy engine with gate and watch modes
+4. Data boundary checks and redaction
+5. Evidence reports mapped to NIST AI RMF and OMB M-25-21
+6. Python client and a loan underwriting demo pipeline
+
+## How PACT is built
+
+PACT is designed by Chineme Edger Nwatu. The code is written with AI assistance (Claude) and reviewed by the author before it is merged.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
