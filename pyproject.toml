@@ -57,3 +57,6 @@ ignore = ["S101"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+DJANGO_SETTINGS_MODULE = "pact_service.settings_test"
+django_find_project = false
+pythonpath = ["src"]

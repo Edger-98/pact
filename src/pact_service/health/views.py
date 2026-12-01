@@ -1,0 +1,49 @@
+"""Liveness and readiness probes.
+
+``/healthz`` says the process is up. ``/readyz`` also checks the database and
+cache, so an orchestrator only routes traffic once PACT can record decisions.
+"""
+
+import logging
+
+from django.core.cache import cache
+from django.db import connection
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+import pact
+
+logger = logging.getLogger(__name__)
+
+
+@api_view(["GET"])
+def healthz(request: Request) -> Response:
+    return Response({"status": "ok", "version": pact.__version__})
+
+
+def _check_database() -> bool:
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            return cursor.fetchone() == (1,)
+    except Exception:
+        logger.exception("database readiness check failed")
+        return False
+
+
+def _check_cache() -> bool:
+    try:
+        cache.set("pact:readyz", "1", timeout=5)
+        return cache.get("pact:readyz") == "1"
+    except Exception:
+        logger.exception("cache readiness check failed")
+        return False
+
+
+@api_view(["GET"])
+def readyz(request: Request) -> Response:
+    checks = {"database": _check_database(), "cache": _check_cache()}
+    ready = all(checks.values())
+    body = {"status": "ready" if ready else "unavailable", "checks": checks}
+    return Response(body, status=200 if ready else 503)
