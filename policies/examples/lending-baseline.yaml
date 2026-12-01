@@ -4,6 +4,9 @@
 #   model:       {id, version, approved_by}
 #   data:        {classes: [ssn, income, ...], rows, purpose}
 #   destination: {zone: internal | partner | external, vendor}
+# The PACT service also scans the context for personal data and adds what it
+# finds to data.classes, so a rule here fires even if the pipeline forgot to
+# declare an SSN it was sending.
 #   decision:    {type: adverse_action | approval, has_explanation: true|false}
 policy: lending-baseline
 version: "2026.12.1"
@@ -18,6 +21,16 @@ rules:
         - {field: destination.zone, op: in, value: [partner, external]}
     effect: deny
     reason: SSNs may not be sent outside the bank.
+
+  - id: data-boundary
+    description: Each destination zone receives only the data classes listed for it.
+    check: pact.data_boundary
+    params:
+      destinations:
+        internal: [personal, income, dob]
+        partner: [contact, income]
+        external: []
+    effect: deny
 
   - id: credit-model-in-register
     description: Only models in the approved model register may score applicants.
