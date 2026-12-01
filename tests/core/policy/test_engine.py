@@ -150,3 +150,22 @@ def test_every_policy_is_applied_and_the_strictest_wins(registry):
 def test_needs_at_least_one_policy():
     with pytest.raises(ValueError):
         evaluate([], {})
+
+
+def test_evaluations_name_the_python_check():
+    from pact.checks import default_registry
+    from pact.policy import load_policy
+
+    policy = load_policy(
+        """
+policy: p
+version: "1"
+rules:
+  - {id: yaml-rule, when: {field: x, op: eq, value: 1}, effect: deny}
+  - {id: py-rule, check: pact.no_protected_features, params: {protected: [age]}, effect: deny}
+""",
+        registry=default_registry(),
+    )
+    decision = evaluate([policy], {"model": {"features": []}}, default_registry())
+    checks = {e.rule: e.as_dict()["check"] for e in decision.evaluations}
+    assert checks == {"yaml-rule": None, "py-rule": "pact.no_protected_features"}

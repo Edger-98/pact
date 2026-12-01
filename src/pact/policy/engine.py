@@ -38,12 +38,14 @@ class RuleEvaluation:
     status: str  # "triggered", "passed", "skipped" or "error"
     effect: str | None = None
     reason: str = ""
+    check: str | None = None  # the Python check's name, when the rule calls one
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "policy": self.policy,
             "rule": self.rule,
             "source": self.source,
+            "check": self.check,
             "status": self.status,
             "effect": self.effect,
             "reason": self.reason,
@@ -73,7 +75,7 @@ def _evaluate_rule(
     source = "python" if rule.check else "yaml"
 
     def result(status: str, effect: str | None = None, reason: str = "") -> RuleEvaluation:
-        return RuleEvaluation(policy.id, rule.id, source, status, effect, reason)
+        return RuleEvaluation(policy.id, rule.id, source, status, effect, reason, rule.check)
 
     try:
         applies = rule.when.evaluate(context) if rule.when else True
