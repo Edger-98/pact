@@ -37,6 +37,28 @@ may go to which destination, and denies anything else. The decision log only
 ever stores the redacted context (`[REDACTED:ssn]`) and where each finding was,
 never the raw value.
 
+## Evidence reports
+
+PACT keeps a catalog of its ten controls (policy versions, fail-closed
+evaluation, gate, watch, the decision log, data detection, data boundaries,
+API keys, the model register and protected-feature checks). Each control says
+what it does, what it does not cover, and which NIST AI RMF 1.0 subcategories
+and OMB M-25-21 requirements it covers or partly covers.
+
+An evidence report takes a time window and shows, per control, what happened
+in the log, whether the hash chain is intact, the framework items that
+evidence speaks to, and the decisions that were denied or sent for review:
+
+```
+python manage.py pact_evidence_report --since 2026-12-01T00:00:00Z > evidence.md
+curl -H "Authorization: Bearer $KEY" "localhost:8000/v1/reports/evidence?format=md"
+```
+
+Most mappings are partial: PACT records and enforces controls on pipeline
+steps, and does not test models, assess impact or take appeals. Framework
+summaries are paraphrases; check the ids against the source documents before
+citing them.
+
 ## API
 
 Every endpoint except the health checks needs an API key with the right scope
@@ -49,6 +71,7 @@ Every endpoint except the health checks needs an API key with the right scope
 | `POST /v1/redact` | gate | Return a redacted copy of some data; nothing is logged |
 | `GET /v1/decisions` | read | The decision log, filterable by pipeline, step, run, outcome and time |
 | `GET /v1/decisions/verify` | read | Re-walk the hash chain; 409 with the first bad record if tampered |
+| `GET /v1/reports/evidence` | read | Evidence report for a window, as JSON or Markdown (`format=md`) |
 | `POST /v1/policies` | admin | Upload a YAML policy version (optionally activate it) |
 | `POST /v1/policies/<id>/<version>/activate` | admin | Make a version the active one |
 
