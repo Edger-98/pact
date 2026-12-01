@@ -8,7 +8,7 @@ PACT makes AI and data pipelines auditable. It gives a pipeline three things:
 
 From that log PACT produces evidence reports mapped to the NIST AI Risk Management Framework and OMB memo M-25-21. The first target domain is regulated financial services.
 
-> Status: early development (v0.1.0 in progress). APIs will change.
+> Status: v0.1.0, the first working release. APIs may still change.
 
 ## How a pipeline uses PACT
 
@@ -155,7 +155,7 @@ How it fits together: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 5. Evidence reports mapped to NIST AI RMF and OMB M-25-21
 6. Python client and a loan underwriting demo pipeline
 
-All six are built. v0.1.0 is tagged once they are reviewed and merged.
+All six shipped in v0.1.0.
 
 ## How PACT is built
 

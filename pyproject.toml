@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pact-audit"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Policy as code, data boundary controls and a tamper-evident decision log for AI and data pipelines."
 readme = "README.md"
 license = { text = "Apache-2.0" }

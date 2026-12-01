@@ -66,3 +66,5 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 | 2026-12-01 | 60893b8 | Standard-library Python client that fails closed |
 | 2026-12-01 | 29aaea3 | Already-redacted values are not flagged again |
 | 2026-12-01 | c658445 | Loan underwriting demo pipeline; client can upload policies |
+| 2026-12-01 | 283b486 | Architecture doc; README sections on the client and demo |
+| 2026-12-01 | 5e7fe27 | Decision recorded: the data boundary check stays strict |
