@@ -18,6 +18,7 @@ def _body(judgement) -> dict:
         "reasons": record.reasons,
         "policy_version": record.policy_version,
         "record_hash": record.record_hash,
+        "detected_classes": judgement.detected_classes,
     }
 
 
