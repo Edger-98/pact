@@ -23,7 +23,7 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 - **Dec 1:** Records are written only by PACT's gate and watch evaluation; there is no endpoint to write a record directly.
 - **Dec 1:** A gated step with no active policy is denied (PACT fails closed). A Python check that is missing or crashes counts as a deny.
 - **Dec 1:** Every gated or watched step is scanned for personal data. Detected classes join the ones the pipeline declared before policy runs, and the log stores only the redacted context, because nothing written to an append-only log can be removed.
-- **Dec 1:** The boundary check fails closed: a step carrying classified data must say where it goes (`destination.zone`), even when it stays internal. The loan demo surfaced this; the policy stays strict and the demo declares `internal`.
+- **Dec 1:** The boundary check stays strict (Edger's call): every step carrying personal data must declare where it goes (`destination.zone`), even when it stays inside the bank, or it is denied. The loan demo surfaced the question.
 - **Dec 1:** Evidence reports map PACT's own controls to framework items and say "covered" only where PACT alone produces the outcome (GV 1.4, MP 4.2, MS 2.8, MS 2.10, following the control map); everything else is "partial", with each control's limits stated in the report.
 
 ## Commit log

@@ -52,7 +52,9 @@ numbers, SSNs, card numbers (Luhn), routing numbers (ABA checksum), IP
 addresses and values under fields such as `account_number`. Detected classes
 are merged into `data.classes`, so rules fire even when the pipeline didn't
 declare what it was sending. The `pact.data_boundary` check takes an
-allow-list of data classes per destination zone. The log stores only the
+allow-list of data classes per destination zone. It is deliberately strict:
+a step that carries personal data must say where it goes, even when the data
+stays inside the bank, or it is denied. The log stores only the
 redacted context and where each finding was, because nothing written to an
 append-only log can be taken out again.
 
