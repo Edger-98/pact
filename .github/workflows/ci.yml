@@ -61,4 +61,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t pact:ci .
+      # Stamp the commit under test. On a pull request that is the branch head,
+      # not the temporary merge commit GitHub builds from.
+      - name: Build image with the commit stamped in
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: docker build --build-arg PACT_CODE_COMMIT="$COMMIT" -t pact:ci .
+      - name: Check the image reports that commit
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          stamped=$(docker run --rm pact:ci python -c "from pact.build_info import code_commit_from_env; print(code_commit_from_env())")
+          echo "stamped: $stamped"
+          test "$stamped" = "$COMMIT"

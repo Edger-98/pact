@@ -22,7 +22,11 @@ services:
       retries: 10
 
   migrate:
-    build: .
+    build: &build
+      context: .
+      args:
+        # Set it when building locally, e.g. PACT_CODE_COMMIT=$(git rev-parse HEAD)
+        PACT_CODE_COMMIT: ${PACT_CODE_COMMIT:-}
     env_file: .env
     environment:
       PACT_DB_HOST: db
@@ -33,7 +37,7 @@ services:
         condition: service_healthy
 
   api:
-    build: .
+    build: *build
     env_file: .env
     environment:
       PACT_DB_HOST: db
