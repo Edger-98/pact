@@ -2,6 +2,8 @@ import pytest
 
 from pact.evidence import build_report, render_markdown
 
+COMMIT = "a" * 40
+
 
 def record(seq, **fields):
     base = {
@@ -16,6 +18,7 @@ def record(seq, **fields):
         "evaluations": [],
         "context": {},
         "policy_version": "lending-baseline@2026.12.1",
+        "code_commit": COMMIT,
     }
     return {**base, **fields}
 
@@ -36,8 +39,16 @@ RECORDS = [
         ],
         context={"pact_boundary": [{"data_class": "ssn", "path": "data.note", "how": "pattern"}]},
     ),
-    record(3, mode="watch", outcome="require_review", reasons=["needs review"]),
-    record(4, outcome="deny", reasons=["no active policy: PACT fails closed"], policy_version=""),
+    record(
+        3, mode="watch", outcome="require_review", reasons=["needs review"], code_commit="unknown"
+    ),
+    record(
+        4,
+        outcome="deny",
+        reasons=["no active policy: PACT fails closed"],
+        policy_version="",
+        code_commit=None,  # logged before PACT tracked commits
+    ),
 ]
 OK = {"ok": True, "checked": 4, "head_hash": "ab" * 32, "first_bad_seq": None}
 
@@ -66,6 +77,7 @@ def test_summary(report):
         "by_outcome": {"allow": 1, "deny": 2, "require_review": 1},
         "by_pipeline": {"consumer-loans": 4},
         "chain_ok": True,
+        "gaps": 1,
     }
 
 
@@ -121,3 +133,53 @@ def test_empty_window():
     report = build_report([], verification=OK, since=None, until=None, generated_at="now")
     assert report["summary"]["decisions"] == 0
     assert "None in this window." in render_markdown(report)
+
+
+def test_code_commit_gap(report):
+    assert report["gaps"] == [
+        {
+            "kind": "code_commit_unknown",
+            "control": "PACT-CODE-1",
+            "decisions": 2,
+            "recorded_unknown": 1,
+            "logged_before_tracking": 1,
+            "first_recorded_at": "2026-12-01T10:00:03.000000Z",
+            "last_recorded_at": "2026-12-01T10:00:04.000000Z",
+            "first_seq": 3,
+            "last_seq": 4,
+            "why": report["gaps"][0]["why"],
+        }
+    ]
+    c = controls(report)["PACT-CODE-1"]
+    assert c["status"].startswith("gap")
+    assert c["facts"] == {
+        "decisions_traced_to_a_commit": 2,
+        "decisions_with_unknown_commit": 1,
+        "decisions_logged_before_tracking": 1,
+        "decisions_by_commit": {COMMIT: 2, "not recorded": 1, "unknown": 1},
+    }
+    text = render_markdown(report)
+    assert "## Gaps" in text
+    assert "2 decisions cannot be traced to a code commit (1 recorded as unknown, " in text
+    assert "from 2026-12-01T10:00:03.000000Z to 2026-12-01T10:00:04.000000Z" in text
+
+
+def test_malformed_commit_counts_as_unknown():
+    report = build_report(
+        [record(1, code_commit="abc123"), record(2)],
+        verification=OK,
+        since=None,
+        until=None,
+        generated_at="now",
+    )
+    assert report["gaps"][0]["recorded_unknown"] == 1
+    assert report["gaps"][0]["first_seq"] == 1 and report["gaps"][0]["last_seq"] == 1
+
+
+def test_no_gap_when_every_decision_has_a_commit():
+    report = build_report(
+        [record(1), record(2)], verification=OK, since=None, until=None, generated_at="now"
+    )
+    assert report["gaps"] == []
+    assert controls(report)["PACT-CODE-1"]["status"] == "operating"
+    assert "## Gaps\n\nNone in this window." in render_markdown(report)
