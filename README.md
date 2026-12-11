@@ -39,20 +39,35 @@ never the raw value.
 
 ## Evidence reports
 
-PACT keeps a catalog of its ten controls (policy versions, fail-closed
-evaluation, gate, watch, the decision log, data detection, data boundaries,
-API keys, the model register and protected-feature checks). Each control says
+PACT keeps a catalog of its eleven controls (policy versions, fail-closed
+evaluation, code traceability, gate, watch, the decision log, data detection,
+data boundaries, API keys, the model register and protected-feature checks). Each control says
 what it does, what it does not cover, and which NIST AI RMF 1.0 subcategories
 and OMB M-25-21 requirements it covers or partly covers.
 
 An evidence report takes a time window and shows, per control, what happened
-in the log, whether the hash chain is intact, the framework items that
-evidence speaks to, and the decisions that were denied or sent for review:
+in the log, whether the hash chain is intact, any gaps in the evidence, the
+framework items that evidence speaks to, and the decisions that were denied or
+sent for review:
 
 ```
 python manage.py pact_evidence_report --since 2026-12-01T00:00:00Z > evidence.md
 curl -H "Authorization: Bearer $KEY" "localhost:8000/v1/reports/evidence?format=md"
 ```
+
+## Tracing decisions to code
+
+Every decision names the policy versions that judged it (id, version and a
+digest of the YAML) and the git commit of the PACT code that ran, including its
+Python checks. CI stamps the commit into the Docker image:
+
+```
+docker build --build-arg PACT_CODE_COMMIT=$(git rev-parse HEAD) -t pact .
+```
+
+`/healthz` shows the running commit. A build without one still runs and
+records `unknown`; the evidence report lists those decisions under Gaps, with
+how many and between which dates, because an auditor can't tie them to code.
 
 Most mappings are partial: PACT records and enforces controls on pipeline
 steps, and does not test models, assess impact or take appeals. Framework
@@ -146,7 +161,9 @@ All settings come from `PACT_*` environment variables; `.env.example` lists them
 
 How it fits together: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Roadmap for v0.1.0
+## Roadmap
+
+What's next is in [`ROADMAP.md`](ROADMAP.md). v0.1.0 shipped:
 
 1. Project skeleton, Docker and CI
 2. Append-only decision log with hash chain verification
@@ -154,8 +171,6 @@ How it fits together: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 4. Data boundary checks and redaction
 5. Evidence reports mapped to NIST AI RMF and OMB M-25-21
 6. Python client and a loan underwriting demo pipeline
-
-All six shipped in v0.1.0.
 
 ## How PACT is built
 

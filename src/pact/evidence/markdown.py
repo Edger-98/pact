@@ -43,6 +43,26 @@ def render_markdown(report: dict[str, Any]) -> str:
         "By outcome: "
         + (", ".join(f"{k} {v}" for k, v in summary["by_outcome"].items()) or "none"),
         "",
+        "## Gaps",
+        "",
+    ]
+    if report["gaps"]:
+        for gap in report["gaps"]:
+            parts = []
+            if gap["recorded_unknown"]:
+                parts.append(f"{gap['recorded_unknown']} recorded as unknown")
+            if gap["logged_before_tracking"]:
+                parts.append(f"{gap['logged_before_tracking']} logged before commit tracking")
+            lines.append(
+                f"- **{gap['control']}:** {gap['decisions']} decisions cannot be traced to a "
+                f"code commit ({', '.join(parts)}), from {gap['first_recorded_at']} to "
+                f"{gap['last_recorded_at']} (between seq {gap['first_seq']} and "
+                f"{gap['last_seq']}). {gap['why']}"
+            )
+    else:
+        lines.append("None in this window.")
+    lines += [
+        "",
         "## Controls",
         "",
         "| Control | Status | Evidence in window | Limits |",

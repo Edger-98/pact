@@ -69,13 +69,29 @@ and deletes, and database triggers block `UPDATE`, `DELETE` and `TRUNCATE`.
 `/v1/decisions/verify`, `pact_verify_log` and `pact.ledger.verify_chain` all
 re-walk the chain and name the first record that doesn't match.
 
+## Tracing a decision to code
+
+A decision has to be explainable months later, so it records what judged it.
+YAML policies are covered by `policy_version` and each evaluation's policy id,
+version and digest, and stored versions are immutable. Python checks are code,
+so each record also stores `code_commit`: the git commit stamped into the image
+by CI as `PACT_CODE_COMMIT` (see `pact.build_info`). Only full 40- or 64-character
+commit ids count; anything else is stored as `unknown`. PACT never refuses to
+start over a missing commit, because a pipeline that can't get a decision is
+worse than a decision with a known gap. `code_commit` is part of the hashed
+payload. Records written before it existed have it as null and the payload
+leaves it out, so they keep their original hashes. The evidence report's
+PACT-CODE-1 control counts decisions per commit and lists the untraceable ones
+under Gaps, with their count, dates and seq range.
+
 ## Evidence
 
-`pact.evidence` lists PACT's ten controls, what each does and does not do,
+`pact.evidence` lists PACT's eleven controls, what each does and does not do,
 and which NIST AI RMF 1.0 subcategories and OMB M-25-21 requirements it covers
 or partly covers. A report for a time window shows each control's activity,
-the chain verification result, the framework items that activity speaks to,
-and the decisions that were denied or sent for review.
+the chain verification result, gaps in the evidence (such as decisions with
+no code commit), the framework items that activity speaks to, and the
+decisions that were denied or sent for review.
 
 ## Security choices
 

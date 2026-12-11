@@ -186,7 +186,15 @@ _PAYLOAD_FIELDS = (
 )
 
 
+# Hashed only when present: records logged before PACT tracked the code commit
+# were hashed without it and export it as null.
+_OPTIONAL_PAYLOAD_FIELDS = ("code_commit",)
+
+
 def chain_record_from_export(row: Mapping[str, Any]) -> ChainRecord:
     """Build a ChainRecord from one line of ``pact_export_log`` output."""
     payload = {name: row[name] for name in _PAYLOAD_FIELDS}
+    for name in _OPTIONAL_PAYLOAD_FIELDS:
+        if row.get(name) is not None:
+            payload[name] = row[name]
     return ChainRecord(int(row["seq"]), row["prev_hash"], row["record_hash"], payload)

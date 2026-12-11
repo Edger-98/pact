@@ -46,6 +46,7 @@ class Decision:
     policy_version: str
     record_hash: str
     detected_classes: list[str] = field(default_factory=list)
+    code_commit: str = ""
 
     @property
     def allowed(self) -> bool:
@@ -60,6 +61,7 @@ class Decision:
             policy_version=body.get("policy_version", ""),
             record_hash=body.get("record_hash", ""),
             detected_classes=list(body.get("detected_classes") or []),
+            code_commit=body.get("code_commit") or "",
         )
 
 

@@ -18,6 +18,7 @@ def _body(judgement) -> dict:
         "outcome": record.outcome,
         "reasons": record.reasons,
         "policy_version": record.policy_version,
+        "code_commit": record.code_commit,
         "record_hash": record.record_hash,
         "detected_classes": judgement.detected_classes,
     }

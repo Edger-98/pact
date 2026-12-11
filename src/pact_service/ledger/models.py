@@ -49,6 +49,13 @@ class DecisionRecord(models.Model):
     evaluations = models.JSONField(default=list, blank=True)
     context = models.JSONField(default=dict, blank=True)
     policy_version = models.CharField(max_length=100, blank=True)
+    # Git commit of the code that made the decision, or "unknown". Null only on
+    # records written before PACT tracked commits; those were hashed without
+    # this field, so the payload leaves it out for them. Null and "" must stay
+    # distinct, hence null on a CharField.
+    code_commit = models.CharField(  # noqa: DJ001
+        max_length=64, null=True, blank=True, editable=False
+    )
     prev_hash = models.CharField(max_length=64, editable=False)
     record_hash = models.CharField(max_length=64, unique=True, editable=False)
 
@@ -75,7 +82,7 @@ class DecisionRecord(models.Model):
 
     def payload(self) -> dict[str, Any]:
         """The fields the hash covers, in the form they were hashed."""
-        return {
+        payload = {
             "seq": self.seq,
             "recorded_at": format_timestamp(self.recorded_at),
             "pipeline": self.pipeline,
@@ -88,6 +95,9 @@ class DecisionRecord(models.Model):
             "context": self.context,
             "policy_version": self.policy_version,
         }
+        if self.code_commit is not None:
+            payload["code_commit"] = self.code_commit
+        return payload
 
     def as_chain_record(self) -> ChainRecord:
         return ChainRecord(self.seq, self.prev_hash, self.record_hash, self.payload())
