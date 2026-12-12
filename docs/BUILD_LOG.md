@@ -24,7 +24,7 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 - **Dec 1:** A gated step with no active policy is denied (PACT fails closed). A Python check that is missing or crashes counts as a deny.
 - **Dec 1:** Every gated or watched step is scanned for personal data. Detected classes join the ones the pipeline declared before policy runs, and the log stores only the redacted context, because nothing written to an append-only log can be removed.
 - **Dec 1:** The boundary check stays strict (Edger's call): every step carrying personal data must declare where it goes (`destination.zone`), even when it stays inside the bank, or it is denied. The loan demo surfaced the question.
-- **Dec 1:** Evidence reports map PACT's own controls to framework items and say "covered" only where PACT alone produces the outcome (GV 1.4, MP 4.2, MS 2.8, MS 2.10, following the control map); everything else is "partial", with each control's limits stated in the report.
+- **Dec 1:** Evidence reports map PACT's own controls to framework items and say "covered" only where PACT alone produces the outcome (GV 1.4, MP 4.2, MS 2.8, MS 2.10, following the control map); everything else is "partial", with each control's limits stated in the report.- **Dec 10:** Python checks are traced by the git commit of the running code (Edger's call), not a hand-bumped version per check. CI stamps it into the image at build time. With no commit stamped, PACT still starts and records decisions as "unknown", and the evidence report flags them as a gap.
 
 ## Commit log
 
@@ -68,3 +68,8 @@ The plan and every commit, in order. A copy is kept in the "PACT build log" Goog
 | 2026-12-01 | c658445 | Loan underwriting demo pipeline; client can upload policies |
 | 2026-12-01 | 283b486 | Architecture doc; README sections on the client and demo |
 | 2026-12-01 | 5e7fe27 | Decision recorded: the data boundary check stays strict |
+| 2026-12-10 | 543276a | ROADMAP.md with the rule-version tracking plan |
+| 2026-12-11 | 7449e79 | Read the build's git commit from PACT_CODE_COMMIT |
+| 2026-12-11 | 40f973d | Record the code commit on every decision, inside the hash chain |
+| 2026-12-11 | 4b3ac2c | Evidence report flags decisions with no code commit as a gap |
+| 2026-12-11 | 65f1d2b | CI stamps the commit into the Docker image and checks it |

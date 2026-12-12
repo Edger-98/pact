@@ -16,6 +16,13 @@ RUN pip install ".[service]"
 
 COPY manage.py ./
 
+# CI passes the git commit being built. Every decision records it, so each
+# Python check can be traced to its exact source. A build without it still
+# runs; decisions then record "unknown" and evidence reports flag them.
+ARG PACT_CODE_COMMIT=""
+ENV PACT_CODE_COMMIT=${PACT_CODE_COMMIT}
+LABEL org.opencontainers.image.revision=${PACT_CODE_COMMIT}
+
 USER pact
 EXPOSE 8000
 

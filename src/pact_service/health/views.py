@@ -6,6 +6,7 @@ cache, so an orchestrator only routes traffic once PACT can record decisions.
 
 import logging
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -22,7 +23,9 @@ logger = logging.getLogger(__name__)
 @authentication_classes([])
 @permission_classes([AllowAny])
 def healthz(request: Request) -> Response:
-    return Response({"status": "ok", "version": pact.__version__})
+    return Response(
+        {"status": "ok", "version": pact.__version__, "code_commit": settings.PACT_CODE_COMMIT}
+    )
 
 
 def _check_database() -> bool:

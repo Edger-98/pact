@@ -46,7 +46,8 @@ def test_end_to_end(pact, lending_source):
     assert pact.evidence_report(markdown=True).startswith("# PACT evidence report")
 
 
-def test_loan_demo_runs_end_to_end(pact_client):
+def test_loan_demo_runs_end_to_end(pact_client, settings):
+    settings.PACT_CODE_COMMIT = "d" * 40
     spec = importlib.util.spec_from_file_location("loan_demo", DEMO)
     demo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(demo)
@@ -63,3 +64,5 @@ def test_loan_demo_runs_end_to_end(pact_client):
     assert not any("123-45-6789" in str(r.context) for r in DecisionRecord.objects.all())
     controls = {c["id"]: c["status"] for c in result["report"]["controls"]}
     assert all(status == "operating" for status in controls.values()), controls
+    assert result["report"]["gaps"] == []
+    assert {r.code_commit for r in DecisionRecord.objects.all()} == {"d" * 40}

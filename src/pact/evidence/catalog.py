@@ -141,6 +141,16 @@ CONTROLS: tuple[Control, ...] = (
         _nist("MS 2.6", "MG 2.4", "GV 6.2") + _omb("App. 4(a) stop", "App. 4(b)(5)"),
     ),
     Control(
+        "PACT-CODE-1",
+        "Decisions traced to the code that made them",
+        "Every decision records the git commit of the running build, stamped into the image "
+        "by CI, so each Python check traces to its exact source. Decisions with no commit "
+        "are logged as unknown and reported as a gap.",
+        "Names the commit; keeping that commit reviewable and the build reproducible is a "
+        "source control and release task.",
+        _nist("MS 4.3", "GV 1.4", "MS 2.8") + _omb("App. 4(b)(3)"),
+    ),
+    Control(
         "PACT-GATE-1",
         "Gate before risky steps",
         "Pipelines ask before a step runs and get allow, deny or require_review with reasons.",

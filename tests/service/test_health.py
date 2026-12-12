@@ -11,10 +11,15 @@ def client():
     return APIClient()
 
 
-def test_healthz_reports_version(client):
+def test_healthz_reports_version_and_commit(client, settings):
+    settings.PACT_CODE_COMMIT = "c" * 40
     response = client.get("/healthz")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": pact.__version__}
+    assert response.json() == {
+        "status": "ok",
+        "version": pact.__version__,
+        "code_commit": "c" * 40,
+    }
 
 
 @pytest.mark.django_db

@@ -8,6 +8,8 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from pact.build_info import code_commit_from_env
+
 from .env import env_bool, env_int, env_list, env_str
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -79,6 +81,11 @@ else:
 
 # Dotted path to a function that returns the pact.policy.CheckRegistry to use.
 PACT_CHECK_REGISTRY = env_str("PACT_CHECK_REGISTRY", "pact.checks.default_registry")
+
+# The git commit of the running code, stamped into the image by CI. Every
+# decision records it. When it is missing PACT still runs and records
+# "unknown", and the evidence report flags those decisions as a gap.
+PACT_CODE_COMMIT = code_commit_from_env()
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True

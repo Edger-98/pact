@@ -13,9 +13,11 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from pact.build_info import UNKNOWN_COMMIT, is_known
+
 from .catalog import CONTROLS, REFERENCES
 
-REPORT_VERSION = 1
+REPORT_VERSION = 2
 SAMPLE_LIMIT = 20
 
 BOUNDARY_CHECK = "pact.data_boundary"
@@ -35,6 +37,42 @@ def _check_counts(records: list[Mapping[str, Any]], check: str) -> dict[str, int
 
 def _by(records: Iterable[Mapping[str, Any]], key: str) -> dict[str, int]:
     return dict(sorted(Counter(str(record.get(key, "")) for record in records).items()))
+
+
+NOT_RECORDED = "not recorded"
+
+
+def _commit_of(record: Mapping[str, Any]) -> str:
+    """The record's commit, ``unknown``, or ``not recorded`` for records logged
+    before PACT tracked commits."""
+    commit = record.get("code_commit")
+    if commit is None:
+        return NOT_RECORDED
+    return commit if is_known(commit) else UNKNOWN_COMMIT
+
+
+def code_commit_gap(records: list[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """Describe decisions that cannot be traced to a commit, or None if all can."""
+    missing = [r for r in records if _commit_of(r) in (UNKNOWN_COMMIT, NOT_RECORDED)]
+    if not missing:
+        return None
+    times = sorted(str(r.get("recorded_at", "")) for r in missing)
+    seqs = sorted(int(r["seq"]) for r in missing if r.get("seq") is not None)
+    unknown = sum(1 for r in missing if _commit_of(r) == UNKNOWN_COMMIT)
+    return {
+        "kind": "code_commit_unknown",
+        "control": "PACT-CODE-1",
+        "decisions": len(missing),
+        "recorded_unknown": unknown,
+        "logged_before_tracking": len(missing) - unknown,
+        "first_recorded_at": times[0],
+        "last_recorded_at": times[-1],
+        "first_seq": seqs[0] if seqs else None,
+        "last_seq": seqs[-1] if seqs else None,
+        "why": "These decisions cannot be traced to the code that made them, so the Python "
+        "checks they relied on cannot be shown to an auditor. Stamp PACT_CODE_COMMIT into "
+        "every build that serves traffic.",
+    }
 
 
 def _control_facts(
@@ -66,7 +104,19 @@ def _control_facts(
     model = _check_counts(records, MODEL_CHECK)
     features = _check_counts(records, FEATURE_CHECK)
 
+    commits = Counter(_commit_of(r) for r in records)
+    traced = sum(n for c, n in commits.items() if c not in (UNKNOWN_COMMIT, NOT_RECORDED))
+
     return {
+        "PACT-CODE-1": (
+            {
+                "decisions_traced_to_a_commit": traced,
+                "decisions_with_unknown_commit": commits.get(UNKNOWN_COMMIT, 0),
+                "decisions_logged_before_tracking": commits.get(NOT_RECORDED, 0),
+                "decisions_by_commit": dict(sorted(commits.items())),
+            },
+            bool(records),
+        ),
         "PACT-POL-1": (
             {
                 "active_policies": [
@@ -134,6 +184,8 @@ def build_report(
 ) -> dict[str, Any]:
     records = list(records)
     facts = _control_facts(records, verification, list(policies), api_keys)
+    gaps = [gap for gap in (code_commit_gap(records),) if gap]
+    gap_controls = {gap["control"] for gap in gaps}
 
     controls = []
     by_reference: dict[str, list[dict[str, str]]] = {}
@@ -142,6 +194,8 @@ def build_report(
         status = "operating" if exercised else "no activity in window"
         if control.id == "PACT-LOG-1" and not verification.get("ok"):
             status = "failed: chain verification found tampering"
+        elif control.id in gap_controls:
+            status = "gap: some decisions cannot be traced to code"
         maps_to = []
         for ref, coverage in control.references():
             maps_to.append({"framework": ref.framework, "id": ref.id, "coverage": coverage})
@@ -177,13 +231,24 @@ def build_report(
             "by_outcome": _by(records, "outcome"),
             "by_pipeline": _by(records, "pipeline"),
             "chain_ok": bool(verification.get("ok")),
+            "gaps": len(gaps),
         },
+        "gaps": gaps,
         "controls": controls,
         "frameworks": frameworks,
         "flagged_decisions": [
             {
                 k: r.get(k)
-                for k in ("seq", "recorded_at", "pipeline", "step", "mode", "outcome", "reasons")
+                for k in (
+                    "seq",
+                    "recorded_at",
+                    "pipeline",
+                    "step",
+                    "mode",
+                    "outcome",
+                    "reasons",
+                    "code_commit",
+                )
             }
             for r in denied[:SAMPLE_LIMIT]
         ],

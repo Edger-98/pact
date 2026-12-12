@@ -7,9 +7,11 @@ from collections.abc import Iterator
 from datetime import UTC
 from typing import Any
 
+from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
+from pact.build_info import UNKNOWN_COMMIT, normalize_commit
 from pact.ledger import GENESIS_HASH, VerificationResult, canonical_json, compute_hash, verify_chain
 
 from .models import DecisionRecord
@@ -44,12 +46,20 @@ def append_decision(
     evaluations: list[dict[str, Any]] | None = None,
     context: dict[str, Any] | None = None,
     policy_version: str = "",
+    code_commit: str | None = None,
 ) -> DecisionRecord:
     """Append one decision to the log and return the stored record.
+
+    ``code_commit`` defaults to the commit stamped into the running build.
+    Anything that is not a full commit id is stored as ``unknown``, so a
+    decision is never lost for want of build information.
 
     Appends are serialized so two writers can never claim the same position in
     the chain.
     """
+    if code_commit is None:
+        code_commit = getattr(settings, "PACT_CODE_COMMIT", UNKNOWN_COMMIT)
+    code_commit = normalize_commit(code_commit)
     with transaction.atomic():
         _lock_for_append()
         last = DecisionRecord.objects.order_by("-seq").only("seq", "record_hash").first()
@@ -67,6 +77,7 @@ def append_decision(
             evaluations=_roundtrip(list(evaluations or [])),
             context=_roundtrip(dict(context or {})),
             policy_version=policy_version,
+            code_commit=code_commit,
             prev_hash=prev_hash,
         )
         record.full_clean(exclude=["record_hash"])

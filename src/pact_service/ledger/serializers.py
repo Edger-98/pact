@@ -26,6 +26,7 @@ class DecisionRecordSerializer(serializers.ModelSerializer):
             "evaluations",
             "context",
             "policy_version",
+            "code_commit",
             "prev_hash",
             "record_hash",
         ]
