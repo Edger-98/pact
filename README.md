@@ -174,8 +174,7 @@ What's next is in [`ROADMAP.md`](ROADMAP.md). v0.1.0 shipped:
 
 ## How PACT is built
 
-PACT is designed by Chineme Edger Nwatu. The code is written with AI assistance (Claude) and reviewed by the author before it is merged.
-
+PACT is designed by Chineme Edger Nwatu.
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
