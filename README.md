@@ -174,7 +174,7 @@ What's next is in [`ROADMAP.md`](ROADMAP.md). v0.1.0 shipped:
 
 ## How PACT is built
 
-PACT is designed by Chineme Edger Nwatu. The code is written with AI assistance (Claude) and reviewed by the author before it is merged.
+I designed PACT: the policy model, deny-wins evaluation, the hash-chained decision log and the evidence mapping. The code is written with Claude, an AI coding assistant, and I review every change before it is merged.
 
 ## License
 
